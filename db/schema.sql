@@ -1,6 +1,13 @@
 CREATE TABLE users (
  id uuid PRIMARY KEY, auth_subject text NOT NULL UNIQUE, email text NOT NULL,
  email_key text NOT NULL UNIQUE, display_name text NOT NULL, email_verified_at timestamptz,
+ job_title text CHECK(job_title IS NULL OR length(job_title) <= 120),
+ phone text CHECK(phone IS NULL OR length(phone) <= 50),
+ bio text CHECK(bio IS NULL OR length(bio) <= 500),
+ show_email boolean NOT NULL DEFAULT true,
+ show_job_title boolean NOT NULL DEFAULT true,
+ show_phone boolean NOT NULL DEFAULT false,
+ show_bio boolean NOT NULL DEFAULT true,
  status text NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled')),
  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
 );
