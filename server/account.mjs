@@ -8,6 +8,26 @@ const membershipSql = `select m.proposal_id,p.title,p.acronym,p.status,o.legal_n
   where m.user_id=$1 and m.status='active' and cp.status='active'
   order by p.title,p.id`;
 
+// another member's profile, only to people who share the proposal, hidden fields never leave the server
+const memberSql = `select m.user_id,u.display_name,u.email,u.job_title,u.phone,u.bio,u.show_email,u.show_job_title,u.show_phone,u.show_bio,o.legal_name as partner_name,m.access_role
+  from proposal_memberships m
+  join users u on u.id=m.user_id
+  join consortium_partners cp on cp.id=m.partner_id and cp.proposal_id=m.proposal_id
+  join organizations o on o.id=cp.organization_id
+  where m.proposal_id=$1 and m.user_id=$2 and m.status='active' and u.status='active' and cp.status='active'`;
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// keeps only what the member chose to share, a hidden field looks the same as an empty one
+export function visibleProfile(row) {
+  return {
+    user_id: row.user_id, display_name: row.display_name, partner_name: row.partner_name, access_role: row.access_role,
+    email: row.show_email ? row.email : null,
+    job_title: row.show_job_title ? row.job_title : null,
+    phone: row.show_phone ? row.phone : null,
+    bio: row.show_bio ? row.bio : null,
+  };
+}
+
 // body field -> column, the text limits match the database checks
 const textFields = { displayName: ["display_name", 120], jobTitle: ["job_title", 120], phone: ["phone", 50], bio: ["bio", 500] };
 const visibilityFields = { showEmail: "show_email", showJobTitle: "show_job_title", showPhone: "show_phone", showBio: "show_bio" };
@@ -51,6 +71,25 @@ function shape(row, memberships) {
 
 export function addAccountRoutes(app) {
   app.use("/api/account", (_req, res, next) => { res.set("Cache-Control", "private, no-store"); next(); });
+
+  app.get("/api/proposals/:proposalId/members/:userId/profile", async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    const { proposalId, userId } = req.params;
+    if (!uuid.test(proposalId) || !uuid.test(userId)) return res.status(404).json({ error: "Member not found." });
+    try {
+      // the caller needs the same active membership any proposal page asks for
+      const [caller, member] = await Promise.all([
+        req.database.query(memberSql, [proposalId, req.userId]),
+        req.database.query(memberSql, [proposalId, userId]),
+      ]);
+      if (!caller.rowCount) return res.status(403).json({ error: "You do not have access to this proposal." });
+      if (!member.rowCount) return res.status(404).json({ error: "Member not found." });
+      res.json(visibleProfile(member.rows[0]));
+    } catch (error) {
+      console.error("member profile read failed", error);
+      res.status(500).json({ error: "Could not load this profile." });
+    }
+  });
 
   app.get("/api/account", async (req, res) => {
     try {
