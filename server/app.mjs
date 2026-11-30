@@ -13,6 +13,7 @@ import { addPartnerRoutes } from "./partners.mjs";
 import { addContactRoutes } from "./contacts.mjs";
 import { addMemberInvitations } from "./member-invitations.mjs";
 import { addInvitations } from "./invitations.mjs";
+import { addAccountRoutes } from "./account.mjs";
 import pg from "pg";
 import { randomUUID } from "node:crypto";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -189,6 +190,7 @@ app.get("/api/proposals", async (request, response) => {
   }
 });
 
+addAccountRoutes(app);
 addScheduleRoutes(app);
 addTaskRoutes(app);
 addDiscussionRoutes(app);
