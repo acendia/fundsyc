@@ -272,6 +272,20 @@ body:has(.workspace) { margin: 0; }
 .modal .modal-close:hover:not(:disabled) { background: #f0f3f6; color: #18212f; text-decoration: none; }
 .modal .modal-close:focus-visible { outline: 2px solid #245ca8; outline-offset: 2px; }
 .consortium-invite-feedback { margin: 0 0 1rem; }
+/* member names open their profile card */
+.proposal-overview .consortium-member-link { color: #245ca8; font-weight: 600; }
+.consortium-edit .consortium-member-link { font-size: 0.95rem; }
+.member-profile-modal { width: min(28rem, calc(100vw - 2rem)); }
+.member-profile-identity { display: flex; align-items: center; gap: 0.8rem; padding-inline-end: 2rem; }
+.member-profile-identity > span { display: inline-grid; place-items: center; flex: none; width: 3rem; height: 3rem; border-radius: 50%; background: #eaf2ff; color: #245ca8; font-size: 1rem; font-weight: 700; }
+.modal-content .member-profile h2 { margin: 0; padding: 0; font-size: 1.15rem; }
+.member-profile-identity p { margin: 0.15rem 0 0; color: #526477; font-size: 0.85rem; }
+.member-profile-role { display: inline-block; margin: 0.85rem 0 0; padding: 0.15rem 0.5rem; border-radius: 0.35rem; background: #edf0f3; color: #425368; font-size: 0.75rem; }
+.member-profile dl { display: grid; gap: 0.6rem; margin: 0.85rem 0 0; padding-top: 0.75rem; border-top: 1px solid #d9dfe5; }
+.member-profile dt { color: #526477; font-size: 0.78rem; font-weight: 600; }
+.member-profile dd { margin: 0.1rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.member-profile a { color: #245ca8; }
+.member-profile-muted { margin: 0.85rem 0 0; color: #526477; font-size: 0.85rem; }
 .consortium-create { box-sizing: border-box; max-width: 42rem; margin: 1rem 0; padding: 1rem 1.15rem; border: 1px solid #d9dfe5; border-radius: 0.55rem; background: #fff; color: #18212f; font: 0.9rem/1.45 system-ui, sans-serif; }
 .consortium-create h2 { margin: 0; font-size: 1.15rem; }
 .consortium-create header p { margin: 0.25rem 0 1rem; color: #526477; }

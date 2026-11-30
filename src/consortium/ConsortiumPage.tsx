@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { ApiFetch, Contact, Proposal } from "../api-types";
 import { Modal } from "../components/Modal";
+import { MemberProfileCard } from "../components/MemberProfile";
 
 type Props = { proposal: Proposal; apiFetch: ApiFetch; onChange: () => void; onBusyChange: (busy: boolean) => void };
 type PartnerFeedback = { partnerId: string; text: string };
@@ -26,6 +27,8 @@ export function ConsortiumPage({ proposal: selectedProposal, apiFetch, onChange,
   const [responsibilityBusy, setResponsibilityBusy] = useState(false);
   const [editingResponsibility, setEditingResponsibility] = useState<string | null>(null);
   const [responsibilityMessage, setResponsibilityMessage] = useState("");
+  // the member whose profile card is open, on either screen
+  const [profileMember, setProfileMember] = useState<{ userId: string; name: string } | null>(null);
   useEffect(() => { onBusyChange(editingSave || inviteBusy || partnerBusy || responsibilityBusy); }, [editingSave, inviteBusy, partnerBusy, responsibilityBusy, onBusyChange]);
   async function inviteOrganization(event: FormEvent<HTMLFormElement>, proposalId: string) {
     event.preventDefault();
@@ -190,6 +193,10 @@ export function ConsortiumPage({ proposal: selectedProposal, apiFetch, onChange,
               {partner.contacts.length ? <ul>{partner.contacts.map(contact => <li key={contact.id}>{contact.full_name} ({contact.email}){contact.id === partner.primary_contact_id ? " — primary" : ""}{contact.job_title ? ` — ${contact.job_title}` : ""}{contact.phone ? ` — ${contact.phone}` : ""}</li>)}</ul> : <p>No contacts listed.</p>}
               </div><div><strong>Responsibilities</strong>
               {partner.responsibilities.length ? <ul>{partner.responsibilities.map((name, index) => <li key={index}>{name}</li>)}</ul> : <p>None listed.</p>}
+              </div><div><strong>Members</strong>
+              {partner.members.length ? <ul>{partner.members.map(member => <li key={member.id}>
+                <button type="button" className="consortium-member-link" onClick={() => setProfileMember({ userId: member.user_id, name: member.display_name })}>{member.display_name}</button>
+              </li>)}</ul> : <p>No members with access.</p>}
               </div></div>
             </td></tr>}
           </tbody>)}
@@ -210,6 +217,7 @@ export function ConsortiumPage({ proposal: selectedProposal, apiFetch, onChange,
         </table></div> : <p>No pending invitations to manage.</p>}
       </section>
       {!editableProposal && <p className="overview-updated">This proposal is read-only.</p>}
+      <MemberProfileCard proposalId={selectedProposal.id} member={profileMember} apiFetch={apiFetch} onClose={() => setProfileMember(null)} />
     </main>
   );
   return (
@@ -322,7 +330,7 @@ export function ConsortiumPage({ proposal: selectedProposal, apiFetch, onChange,
                   <p className="consortium-edit-note">Members who can sign in and access this proposal.</p>
                   {partner.members.length === 0 && <p className="consortium-edit-empty">No members with access.</p>}
                   {partner.members.map((member) => <div className="consortium-edit-record consortium-edit-row" key={member.id}>
-                    <div><strong>{member.display_name}</strong><p>{member.email}</p></div>
+                    <div><button type="button" className="consortium-member-link" onClick={() => setProfileMember({ userId: member.user_id, name: member.display_name })}>{member.display_name}</button><p>{member.email}</p></div>
                     {canChangeRoles ? <select aria-label={`Role for ${member.display_name}`} value={member.access_role} disabled={partnerBusy} onChange={(event) => void changePartner(selectedProposal.id, partner.id, { role: event.target.value }, member.id)}><option value="partner_admin">Partner admin</option><option value="contributor">Contributor</option><option value="viewer">Viewer</option></select> : <span className="consortium-edit-role">{member.access_role.replaceAll("_", " ")}</span>}
                   </div>)}
                   {(editable || selectedProposal.can_manage_responsibilities) && <div className="consortium-edit-invitations">
@@ -354,6 +362,7 @@ export function ConsortiumPage({ proposal: selectedProposal, apiFetch, onChange,
         })}
         {selectedProposal.partners.length === 0 && <p className="consortium-edit-empty">No active partners.</p>}
       </section>
+      <MemberProfileCard proposalId={selectedProposal.id} member={profileMember} apiFetch={apiFetch} onClose={() => setProfileMember(null)} />
     </main>
   );
 

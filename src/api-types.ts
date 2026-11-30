@@ -10,6 +10,7 @@ export type Contact = {
 
 export type Member = {
   id: string;
+  user_id: string;
   display_name: string;
   email: string;
   access_role: string;
@@ -310,6 +311,8 @@ export type AccountRecord = {
   created_at: string;
   memberships: AccountMembership[];
 };
+// another member's profile, hidden fields arrive as null
+export type MemberProfile = { user_id: string; display_name: string; partner_name: string; access_role: string; email: string | null; job_title: string | null; phone: string | null; bio: string | null };
 export type OverviewPageName = "consortium" | "documents" | "tasks" | "schedule" | "discussions" | "messages" | "requirements";
 export type OverviewTarget = { page: OverviewPageName; id?: string; scheduleKind?: "events" | "milestones" | "workstreams" };
 export type OverviewItem = {
