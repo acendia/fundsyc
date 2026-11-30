@@ -330,7 +330,7 @@ export function ConsortiumPage({ proposal: selectedProposal, apiFetch, onChange,
                   <p className="consortium-edit-note">Members who can sign in and access this proposal.</p>
                   {partner.members.length === 0 && <p className="consortium-edit-empty">No members with access.</p>}
                   {partner.members.map((member) => <div className="consortium-edit-record consortium-edit-row" key={member.id}>
-                    <div><button type="button" className="consortium-member-link" onClick={() => setProfileMember({ userId: member.user_id, name: member.display_name })}>{member.display_name}</button><p>{member.email}</p></div>
+                    <div><button type="button" className="consortium-member-link" onClick={() => setProfileMember({ userId: member.user_id, name: member.display_name })}>{member.display_name}</button><p>{member.email ?? "Email not shared"}</p></div>
                     {canChangeRoles ? <select aria-label={`Role for ${member.display_name}`} value={member.access_role} disabled={partnerBusy} onChange={(event) => void changePartner(selectedProposal.id, partner.id, { role: event.target.value }, member.id)}><option value="partner_admin">Partner admin</option><option value="contributor">Contributor</option><option value="viewer">Viewer</option></select> : <span className="consortium-edit-role">{member.access_role.replaceAll("_", " ")}</span>}
                   </div>)}
                   {(editable || selectedProposal.can_manage_responsibilities) && <div className="consortium-edit-invitations">

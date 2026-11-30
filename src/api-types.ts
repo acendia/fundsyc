@@ -12,7 +12,8 @@ export type Member = {
   id: string;
   user_id: string;
   display_name: string;
-  email: string;
+  // null when the member hides their email
+  email: string | null;
   access_role: string;
 };
 

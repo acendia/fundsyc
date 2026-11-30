@@ -151,7 +151,8 @@ app.get("/api/proposals", async (request, response) => {
     const managedIds = new Set(managed.rows.map((row) => row.partner_id));
     const responsibilityRows = await pool.query("select r.id, r.proposal_id, r.title, r.description, coalesce(array_agg(pr.partner_id) filter (where pr.partner_id is not null), '{}') as partner_ids from responsibilities r left join partner_responsibilities pr on pr.responsibility_id=r.id and pr.proposal_id=r.proposal_id and pr.status='active' where r.status='active' group by r.id order by r.sort_order, r.title, r.id");
     const coordinatorRows = await pool.query("select m.proposal_id from proposal_memberships m join proposals p on p.id=m.proposal_id and p.coordinator_partner_id=m.partner_id join users u on u.id=m.user_id where m.user_id=$1 and m.status='active' and m.access_role='coordinator_manager' and u.status='active'", [request.userId]);
-    const memberRows = await pool.query("select m.id, m.proposal_id, m.partner_id, m.user_id, m.access_role, u.display_name, u.email from proposal_memberships m join users u on u.id=m.user_id where m.status='active' order by u.display_name, m.id");
+    // a hidden email only reaches its owner, everyone else gets null
+    const memberRows = await pool.query("select m.id, m.proposal_id, m.partner_id, m.user_id, m.access_role, u.display_name, case when u.show_email or u.id=$1 then u.email end as email from proposal_memberships m join users u on u.id=m.user_id where m.status='active' order by u.display_name, m.id", [request.userId]);
     const coordinatorIds = new Set(coordinatorRows.rows.map((row) => row.proposal_id));
     const pendingInvitations = await pool.query(`
       select i.id, i.proposal_id, i.partner_id, i.kind, i.granted_role, i.recipient_email, i.expires_at, o.legal_name
