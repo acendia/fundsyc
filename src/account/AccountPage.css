@@ -8,7 +8,12 @@
 .account-page .account-feedback { padding: 0.55rem 0.75rem; border-radius: 0.4rem; background: #edf0f3; color: #18212f; font-size: 0.85rem; }
 .account-page .account-muted { color: var(--acct-muted); }
 
-.account-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); gap: 1rem; align-items: start; }
+.account-heading { align-items: center; }
+/* the profile and visibility panels share one form, so a single save covers both */
+.account-layout { margin: 0 0 1rem; }
+.account-fieldset { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); gap: 1rem; align-items: start; margin: 0; padding: 0; border: 0; min-width: 0; }
+.account-side { display: grid; gap: 1rem; min-width: 0; }
+.account-fieldset:disabled { opacity: 0.75; }
 .account-wide { grid-column: 1 / -1; }
 .account-panel { background: white; border: 1px solid var(--acct-border); border-radius: 0.5rem; min-width: 0; }
 .account-panel-heading { padding: 0.7rem 0.85rem; }
@@ -40,6 +45,41 @@
 .account-page tbody th small { display: block; margin-top: 0.15rem; color: var(--acct-muted); font-size: 0.75rem; font-weight: 400; }
 .account-page .account-table-scroll:focus-visible { outline: 2px solid var(--acct-blue); outline-offset: 2px; }
 
+/* buttons, prefixed so the shared overview button reset does not win */
+.account-page .account-button, .account-page .account-primary { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.42rem 0.75rem; border: 1px solid var(--acct-border); border-radius: 0.4rem; background: white; color: #18212f; font: inherit; font-size: 0.85rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.account-page .account-primary { background: var(--acct-blue); border-color: var(--acct-blue); color: white; }
+.account-page .account-button:hover:not(:disabled) { background: #eaf2ff; text-decoration: none; }
+.account-page .account-primary:hover:not(:disabled) { background: #1b4886; text-decoration: none; }
+.account-page button:disabled { opacity: 0.6; cursor: default; }
+.account-page :is(button, input, textarea):focus-visible { outline: 2px solid var(--acct-blue); outline-offset: 2px; }
+.account-actions { display: flex; gap: 0.5rem; }
+
+/* edit form */
+.account-form-title { margin: 0 0 0.75rem; font-size: 1.05rem; font-weight: 650; }
+.account-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.75rem 1rem; }
+.account-form label { display: grid; gap: 0.25rem; font-size: 0.85rem; font-weight: 600; min-width: 0; }
+.account-form label small { display: inline; margin-inline-start: 0.35rem; color: var(--acct-muted); font-weight: 400; }
+.account-form :is(input, textarea) { box-sizing: border-box; width: 100%; min-width: 0; padding: 0.45rem 0.55rem; border: 1px solid #bac4ce; border-radius: 0.35rem; background: white; color: inherit; font: inherit; font-size: 0.9rem; font-weight: 400; }
+.account-form textarea { resize: vertical; min-height: 5.5rem; }
+.account-form > p { margin: 0; font-size: 0.8rem; }
+
+/* visibility switches */
+.account-switch { display: flex; align-items: center; gap: 0.6rem; width: 100%; cursor: pointer; }
+.account-switch > span:first-child { flex: 1; }
+.account-switch input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--acct-blue); cursor: pointer; }
+.account-switch .account-badge { min-width: 3.6rem; text-align: center; }
+
+/* preview card */
+.account-preview { padding: 0.75rem 0.85rem 0.85rem; border-top: 1px solid var(--acct-border); }
+.account-preview .account-identity { padding-bottom: 0.6rem; border-bottom: 0; }
+.account-avatar-small { width: 2.4rem; height: 2.4rem; font-size: 0.85rem; }
+.account-preview strong { font-size: 0.95rem; }
+.account-preview .account-identity p { font-size: 0.82rem; color: var(--acct-muted); }
+.account-preview dl { display: grid; gap: 0.45rem; margin: 0; padding-top: 0.6rem; border-top: 1px solid #edf0f3; font-size: 0.85rem; }
+.account-preview dt { color: var(--acct-muted); font-size: 0.75rem; font-weight: 600; }
+.account-preview dd { margin: 0.1rem 0 0; white-space: pre-wrap; }
+.account-preview > p { margin: 0; font-size: 0.83rem; }
+
 @media (max-width: 800px) {
-  .account-layout { grid-template-columns: minmax(0, 1fr); }
+  .account-fieldset { grid-template-columns: minmax(0, 1fr); }
 }

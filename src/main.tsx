@@ -272,7 +272,7 @@ function App({ account }: { account: { email: string; onSignOut: () => void } })
         </form>
       </section>
       </Modal>}
-      {page === "account" ? <AccountPage refreshKey={revision} apiFetch={apiFetch} /> : activeProposal && (page === "overview"
+      {page === "account" ? <AccountPage refreshKey={revision} apiFetch={apiFetch} onBusyChange={setPageBusy} /> : activeProposal && (page === "overview"
         ? <OverviewPage key={`overview:${activeProposal.id}`} proposalId={activeProposal.id} refreshKey={revision} apiFetch={apiFetch} onAccessLost={refresh} onOpen={openItem} />
         : page === "schedule" ? <SchedulePage initialItem={target?.page === "schedule" && target.id && target.scheduleKind ? { kind: target.scheduleKind, id: target.id } : undefined} onOpenTask={id => openItem({ page: "tasks", id })} key={`schedule:${activeProposal.id}:${target?.id ?? ""}`} proposalId={activeProposal.id} refreshKey={revision} apiFetch={apiFetch} onBusyChange={setPageBusy} onAccessLost={refresh} />
         : page === "tasks" ? <TasksPage initialTaskId={target?.page === "tasks" ? target.id : undefined} key={`tasks:${activeProposal.id}:${target?.id ?? ""}`} proposalId={activeProposal.id} refreshKey={revision} apiFetch={apiFetch} onBusyChange={setPageBusy} onAccessLost={refresh} />
