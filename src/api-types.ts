@@ -296,6 +296,20 @@ export type RequirementList = {
   requirements: RequirementRecord[];
 };
 
+// the signed-in user's own profile, from /api/account
+export type AccountMembership = { proposal_id: string; title: string; acronym: string | null; status: string; partner_name: string; access_role: string; joined_at: string };
+export type AccountRecord = {
+  id: string;
+  email: string;
+  display_name: string;
+  job_title: string | null;
+  phone: string | null;
+  bio: string | null;
+  // what members of shared proposals can see, the name is always visible
+  visibility: { email: boolean; job_title: boolean; phone: boolean; bio: boolean };
+  created_at: string;
+  memberships: AccountMembership[];
+};
 export type OverviewPageName = "consortium" | "documents" | "tasks" | "schedule" | "discussions" | "messages" | "requirements";
 export type OverviewTarget = { page: OverviewPageName; id?: string; scheduleKind?: "events" | "milestones" | "workstreams" };
 export type OverviewItem = {

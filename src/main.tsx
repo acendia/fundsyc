@@ -8,6 +8,7 @@ import { RequirementsPage } from "./requirements/RequirementsPage";
 import { OverviewPage } from "./overview/OverviewPage";
 import { Modal } from "./components/Modal";
 import { ProposalSearch } from "./components/ProposalSearch";
+import { AccountPage } from "./account/AccountPage";
 import { createRoot } from "react-dom/client";
 import { createClient, type SupabaseClient, type Session } from "@supabase/supabase-js";
 
@@ -86,13 +87,14 @@ const navIcons: Record<string, string> = {
   discussions: "M4 5h16v11H9l-5 4Z M8 9h8M8 12h5",
   messages: "M4 6h16v12H4zM4 7l8 6 8-6",
   signout: "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10",
+  account: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20a8 8 0 0 1 16 0",
 };
 function NavIcon({ name }: { name: string }) {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={navIcons[name]} /></svg>;
 }
 
 // account card in the top bar, the menu holds the sign out action
-function AccountMenu({ account, busy }: { account: { email: string; onSignOut: () => void }; busy: boolean }) {
+function AccountMenu({ account, busy, onOpenAccount }: { account: { email: string; onSignOut: () => void }; busy: boolean; onOpenAccount: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -110,6 +112,7 @@ function AccountMenu({ account, busy }: { account: { email: string; onSignOut: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 9l4-4 4 4M8 15l4 4 4-4" /></svg>
     </button>
     {open && <div className="account-menu-list" role="menu">
+      <button type="button" role="menuitem" className="account-menu-open" disabled={busy} onClick={() => { setOpen(false); onOpenAccount(); }}><NavIcon name="account" /> Account</button>
       <button type="button" role="menuitem" disabled={busy} onClick={() => { setOpen(false); account.onSignOut(); }}><NavIcon name="signout" /> Sign out</button>
     </div>}
   </div>;
@@ -121,7 +124,7 @@ function App({ account }: { account: { email: string; onSignOut: () => void } })
   const [proposals, setProposals] = useState<Proposal[] | null>(null);
   const [activeProposalId, setActiveProposalId] = useState<string | null>(null);
   const [itemTarget, setTarget] = useState<(OverviewTarget & { proposalId: string }) | null>(null);
-  const [page, setPage] = useState<OverviewPageName | "overview">("overview");
+  const [page, setPage] = useState<OverviewPageName | "overview" | "account">("overview");
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState("");
   const [invitations, setInvitations] = useState<Invitation[]>([]);
@@ -190,7 +193,7 @@ function App({ account }: { account: { email: string; onSignOut: () => void } })
   const target = itemTarget?.proposalId === activeProposalId ? itemTarget : null;
   // same steps the old proposal select used
   function chooseProposal(id: string) { setPageBusy(false); setTarget(null); setPage("overview"); setActiveProposalId(id); setCreateMessage(""); refresh(); }
-  function navigate(next: OverviewPageName | "overview") { setTarget(null); setPageBusy(false); setShowCreate(false); setPage(next); refresh(); }
+  function navigate(next: OverviewPageName | "overview" | "account") { setTarget(null); setPageBusy(false); setShowCreate(false); setPage(next); refresh(); }
   function openItem(next: OverviewTarget) {
     if (!activeProposal) return;
     setTarget({ ...next, proposalId: activeProposal.id }); setPageBusy(false); setPage(next.page); refresh();
@@ -204,9 +207,11 @@ function App({ account }: { account: { email: string; onSignOut: () => void } })
           <NavIcon name={item.page} /><span>{item.label}</span>
         </button>)}
       </nav>
-      <div className="workspace-account">
-        <span className="workspace-avatar" aria-hidden="true">{account.email.slice(0, 2).toUpperCase()}</span>
-        <div><small>Signed in as</small><strong title={account.email}>{account.email}</strong></div>
+      <div className="workspace-account" data-current={page === "account" || undefined}>
+        <button type="button" className="workspace-account-open" title="Open your account" disabled={busy} onClick={() => navigate("account")}>
+          <span className="workspace-avatar" aria-hidden="true">{account.email.slice(0, 2).toUpperCase()}</span>
+          <span><small>Signed in as</small><strong>{account.email}</strong></span>
+        </button>
         <button type="button" aria-label="Sign out" title="Sign out" disabled={busy} onClick={account.onSignOut}><NavIcon name="signout" /></button>
       </div>
     </aside>
@@ -218,7 +223,7 @@ function App({ account }: { account: { email: string; onSignOut: () => void } })
           {activeProposal?.acronym && <span>{activeProposal.title}</span>}
         </div>
         <ProposalSearch proposals={proposals} activeId={activeProposalId} disabled={busy} onChoose={chooseProposal} />
-        <AccountMenu account={account} busy={busy} />
+        <AccountMenu account={account} busy={busy} onOpenAccount={() => navigate("account")} />
       </header>
       <div className="workspace-tools">
         {page === "consortium" ? <>
@@ -239,8 +244,8 @@ function App({ account }: { account: { email: string; onSignOut: () => void } })
         {inviteMessage && <p role="status">{inviteMessage}</p>}
       </div>
       {error && <p role="alert">{error}</p>}
-      {proposals === null && !error && <p>Loading proposals...</p>}
-      {proposals?.length === 0 && <p>You do not belong to a proposal yet. Create one or accept an invitation.</p>}
+      {page !== "account" && proposals === null && !error && <p>Loading proposals...</p>}
+      {page !== "account" && proposals?.length === 0 && <p>You do not belong to a proposal yet. Create one or accept an invitation.</p>}
       {page === "consortium" && <Modal open={createExpanded} onClose={() => setShowCreate(false)} labelledBy="create-proposal-heading" busy={saving}>
       <section id="create-proposal" className="consortium-create" aria-labelledby="create-proposal-heading">
         <header>
@@ -267,7 +272,7 @@ function App({ account }: { account: { email: string; onSignOut: () => void } })
         </form>
       </section>
       </Modal>}
-      {activeProposal && (page === "overview"
+      {page === "account" ? <AccountPage refreshKey={revision} apiFetch={apiFetch} /> : activeProposal && (page === "overview"
         ? <OverviewPage key={`overview:${activeProposal.id}`} proposalId={activeProposal.id} refreshKey={revision} apiFetch={apiFetch} onAccessLost={refresh} onOpen={openItem} />
         : page === "schedule" ? <SchedulePage initialItem={target?.page === "schedule" && target.id && target.scheduleKind ? { kind: target.scheduleKind, id: target.id } : undefined} onOpenTask={id => openItem({ page: "tasks", id })} key={`schedule:${activeProposal.id}:${target?.id ?? ""}`} proposalId={activeProposal.id} refreshKey={revision} apiFetch={apiFetch} onBusyChange={setPageBusy} onAccessLost={refresh} />
         : page === "tasks" ? <TasksPage initialTaskId={target?.page === "tasks" ? target.id : undefined} key={`tasks:${activeProposal.id}:${target?.id ?? ""}`} proposalId={activeProposal.id} refreshKey={revision} apiFetch={apiFetch} onBusyChange={setPageBusy} onAccessLost={refresh} />
