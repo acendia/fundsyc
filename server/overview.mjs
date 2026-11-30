@@ -1,5 +1,5 @@
 import { loadRequirementPermissionContext, canReadRequirements, canManageRequirements } from "./requirement-permissions.mjs";
-import { requirementRowsSql, requirementLinksSql, buildRequirements } from "./requirements.mjs";
+import { requirementRowsSql, requirementLinksSql, requirementCellsSql, buildRequirements } from "./requirements.mjs";
 import { summarize } from "./requirement-progress.mjs";
 import { canChangeDocuments, canAddDocument } from "./document-permissions.mjs";
 import { canReadMessaging } from "./messaging-permissions.mjs";
@@ -45,7 +45,7 @@ export function addOverviewRoutes(app) {
       // batch the independent previews without changing their filters or ordering, one round trip for all of them
       const [{ header, tasks, documents, consortium, overdueTasks, reviews, overdueMilestones,
         risks, myTasks, myReviews, events, milestones, taskDeadlines, timeline, discussions,
-        requirementRows, requirementLinks, conversations }] = (await c.query(`select
+        requirementRows, requirementLinks, requirementCells, conversations }] = (await c.query(`select
         (select row_to_json(s) from (select p.id,p.title,p.acronym,p.status,o.legal_name as coordinator_name
         from proposals p join consortium_partners cp on cp.id=p.coordinator_partner_id and cp.proposal_id=p.id
         join organizations o on o.id=cp.organization_id where p.id=$1) s) as header,
@@ -114,9 +114,10 @@ export function addOverviewRoutes(app) {
         where d.proposal_id=$1 and d.status='active' order by last_activity_at desc,d.id desc limit 3) s) as discussions,
         array(select row_to_json(s) from (${requirementRowsSql()}) s) as "requirementRows",
         array(select row_to_json(s) from (${requirementLinksSql()}) s) as "requirementLinks",
+        array(select row_to_json(s) from (${requirementCellsSql()}) s) as "requirementCells",
         array(select row_to_json(s) from (${conversationSummariesSql("$6", "limit 3")}) s where $8::boolean) as conversations`,
         [proposalId, today, lastDay, timeZone, now, req.userId, canChangeDocuments(proposal) && canAddDocument(actor), messagingAvailable])).rows;
-      const requirements = buildRequirements(requirementRows, requirementLinks, today);
+      const requirements = buildRequirements(requirementRows, requirementLinks, today, requirementCells);
       const requirementSummary = summarize(requirements);
       const attention = [
         ...overdueTasks.map(task => shortTask(task, "Overdue task")),
@@ -131,7 +132,7 @@ export function addOverviewRoutes(app) {
         ...myTasks.map(task => shortTask(task, "Assigned to you")),
         ...myReviews.map(review => ({ kind: "documents", id: review.id, title: `${review.title} · Version ${review.version_number}`, partner: null, owner: null, due_date: review.due_date, reason: "Awaiting your review" })),
         ...requirements.filter(item => !item.completed && item.owner_user_id === req.userId).map(item => shortRequirement(item, "Owned by you")),
-        ...(canManageRequirements(actor, proposal) ? requirements.filter(item => !item.completed && !item.owner_user_id).map(item => shortRequirement(item, "No owner assigned")) : []),
+        ...(canManageRequirements(actor, proposal) ? requirements.filter(item => !item.completed && !item.owner_user_id && item.scope !== "partner").map(item => shortRequirement(item, "No owner assigned")) : []),
       ].map(item => ({ ...item, overdue: Boolean(item.due_date && item.due_date < today) })).sort(attentionOrder).slice(0, 6);
 
       const upcoming = upcomingEntries(calendarEntries(events, milestones, timeZone, taskDeadlines), now, timeZone);

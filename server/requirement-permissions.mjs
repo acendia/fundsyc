@@ -21,3 +21,18 @@ export function canManageRequirements(actor, proposal) {
   return canReadRequirements(actor, proposal) && ["draft", "in_preparation"].includes(proposal.status)
     && actor.access_role === "coordinator_manager" && actor.partner_id === proposal.coordinator_partner_id;
 }
+
+// partners tick their own checkpoints, the coordinator can tick any, viewers only read
+// marking a checkpoint not applicable decides scope, so it stays with the coordinator
+export function canSetRequirementCell(actor, proposal, partnerId, state) {
+  if (!canReadRequirements(actor, proposal) || !["draft", "in_preparation"].includes(proposal.status)) return false;
+  const coordinator = actor.access_role === "coordinator_manager" && actor.partner_id === proposal.coordinator_partner_id;
+  if (coordinator) return true;
+  if (state === "not_applicable") return false;
+  return ["partner_admin", "contributor"].includes(actor.access_role) && actor.partner_id === partnerId;
+}
+
+// the partners whose checkpoints this member may tick, used to show the right controls
+export function cellPartnerIds(actor, proposal, partnerIds) {
+  return partnerIds.filter(id => canSetRequirementCell(actor, proposal, id, "done"));
+}

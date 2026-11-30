@@ -1,6 +1,7 @@
 // the one place that decides if a requirement is done, rows, details and counts all use it
 // linkedTasks are the active links of the requirement with the task title, progress and status
-export function deriveRequirement(requirement, linkedTasks, today) {
+export function deriveRequirement(requirement, linkedTasks, today, cells = []) {
+  if (requirement.scope === "partner") return deriveCheckpoint(requirement, cells, today);
   const active = linkedTasks.filter(task => task.status === "active");
   const removed = linkedTasks.filter(task => task.status !== "active");
   const unfinished = active.filter(task => task.progress !== "completed");
@@ -38,5 +39,20 @@ export function summarize(items) {
     in_progress: items.filter(item => item.progress === "in_progress").length,
     in_review: items.filter(item => item.progress === "in_review").length,
     needs_attention: items.filter(item => item.attention.length > 0).length,
+  };
+}
+
+// a per partner checkpoint is done when every active partner is done or marked not applicable
+// cells has one entry per active partner, a partner without a saved row is open
+export function deriveCheckpoint(requirement, cells, today) {
+  const applicable = cells.filter(cell => cell.state !== "not_applicable");
+  const done = applicable.filter(cell => cell.state === "done").length;
+  const completed = cells.length > 0 && done === applicable.length;
+  const progress = completed ? "completed" : done > 0 ? "in_progress" : "not_started";
+  const attention = !completed && requirement.due_date && requirement.due_date < today ? ["overdue"] : [];
+  return {
+    completed, progress, attention, mode: "checkpoint",
+    task_total: 0, task_completed: 0, unfinished_tasks: [], removed_tasks: [],
+    partner_total: applicable.length, partner_done: done,
   };
 }

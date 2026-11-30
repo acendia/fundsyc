@@ -274,9 +274,19 @@ export type RequirementRecord = {
   updated_by_name: string;
   created_at: string;
   updated_at: string;
+  // whole consortium, or the same checkpoint for every partner
+  scope: "consortium" | "partner";
+  // writing stage of a part b section
+  section_status: "not_started" | "drafting" | "in_review" | "final" | null;
+  document: { id: string; title: string; removed: boolean; review_status: string | null } | null;
+  contributors: { partner_id: string; partner_name: string }[];
+  // one per active partner on a per partner checkpoint, empty otherwise
+  cells: RequirementCell[];
+  partner_total?: number;
+  partner_done?: number;
   completed: boolean;
   progress: "not_started" | "in_progress" | "in_review" | "completed";
-  mode: "manual" | "tasks";
+  mode: "manual" | "tasks" | "checkpoint";
   task_total: number;
   task_completed: number;
   tasks: RequirementTask[];
@@ -287,13 +297,17 @@ export type RequirementRecord = {
   can_remove: boolean;
   can_complete: boolean;
 };
+export type RequirementCell = { partner_id: string; partner_name: string; state: "open" | "done" | "not_applicable"; note: string | null; updated_at: string | null; updated_by_name: string | null };
 export type RequirementList = {
   proposal: { id: string; status: string };
   current_user_id: string;
   can_manage: boolean;
+  // partners whose checkpoints the signed-in member may mark
+  cell_partner_ids: string[];
   owners: { user_id: string; display_name: string; partner_name: string }[];
   partners: { id: string; legal_name: string }[];
   linkable_tasks: { id: string; title: string; progress: string }[];
+  linkable_documents: { id: string; title: string }[];
   summary: { total: number; completed: number; in_progress: number; in_review: number; needs_attention: number };
   requirements: RequirementRecord[];
 };
