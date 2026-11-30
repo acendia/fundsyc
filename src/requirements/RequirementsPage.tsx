@@ -142,7 +142,7 @@ export function RequirementsPage({ initialRequirementId, proposalId, refreshKey,
 
   return <main>
     <h1>Requirements</h1>
-    <p>Track eligibility, administrative and submission requirements.</p>
+    <p>Track Part A forms, Part B sections, annexes and submission checks.</p>
     {message && <p role="status">{message}</p>}
     {error && <p role="alert">{error}</p>}
     {!data && !error && <p>Loading requirements...</p>}
@@ -246,7 +246,7 @@ function RequirementForm({ data, item, busy, onSave, onCancel }: { data: Require
   return <form onSubmit={submit}><fieldset disabled={busy}>
     <p><label>Title <input name="title" defaultValue={item?.title ?? ""} required maxLength={200} /></label></p>
     <p><label>Description <textarea name="description" defaultValue={item?.description ?? ""} maxLength={10000} /></label></p>
-    <p><label>Category <select name="category" defaultValue={item?.category ?? "administrative"} required>{requirementCategoryOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label></p>
+    <p><label>Category <select name="category" defaultValue={item?.category ?? "part_a"} required>{requirementCategoryOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label></p>
     <p><label>Priority <select name="priority" defaultValue={item?.priority ?? "medium"} required>{taskPriorityOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label></p>
     <p><label>Due date <input name="dueDate" type="date" defaultValue={item?.due_date ?? ""} /></label></p>
     <p><label>Owner <select value={ownerId} onChange={event => setOwnerId(event.target.value)}>

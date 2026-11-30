@@ -532,8 +532,9 @@ export class ScheduleEvent {
 }
 
 export const requirementCategoryOptions = [
-  { value: "eligibility", label: "Eligibility" },
-  { value: "administrative", label: "Administrative" },
+  { value: "part_a", label: "Part A · Administrative forms" },
+  { value: "part_b", label: "Part B · Technical description" },
+  { value: "annexes", label: "Annexes & ethics" },
   { value: "submission", label: "Submission" },
 ] as const;
 

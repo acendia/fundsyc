@@ -8,7 +8,8 @@ const validUuid = value => typeof value === "string" && uuid.test(value);
 const lower = value => typeof value === "string" ? value.toLowerCase() : undefined;
 // the version is the exact microsecond text postgres stores, javascript dates only keep milliseconds
 const versionPattern = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{6}$/;
-const categories = ["eligibility", "administrative", "submission"];
+// horizon europe parts, in the order a proposal is put together
+const categories = ["part_a", "part_b", "annexes", "submission"];
 const priorities = ["low", "medium", "high", "urgent"];
 const maxTasks = 100;
 const versionSql = "to_char(r.updated_at at time zone 'UTC','YYYY-MM-DD HH24:MI:SS.US')";
@@ -39,7 +40,7 @@ async function auditRequirementEvent(client, proposalId, userId, action, require
   await client.query("insert into audit_events(id,proposal_id,actor_user_id,action,entity_type,entity_id,metadata) values($1,$2,$3,$4,'requirement',$5,$6)", [randomUUID(), proposalId, userId, action, requirementId, JSON.stringify(metadata)]);
 }
 
-const categoryOrder = "case r.category when 'eligibility' then 0 when 'administrative' then 1 else 2 end";
+const categoryOrder = "case r.category when 'part_a' then 0 when 'part_b' then 1 when 'annexes' then 2 else 3 end";
 const priorityOrder = "case r.priority when 'urgent' then 0 when 'high' then 1 when 'medium' then 2 else 3 end";
 
 // requirements in the default order: stage, earliest deadline, priority, then the stable number
