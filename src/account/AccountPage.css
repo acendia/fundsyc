@@ -69,6 +69,11 @@
 .account-switch input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--acct-blue); cursor: pointer; }
 .account-switch .account-badge { min-width: 3.6rem; text-align: center; }
 
+/* password panel */
+.account-security { margin-bottom: 1rem; }
+.account-password { min-width: 0; margin: 0; padding: 0.75rem 0.85rem 0.85rem; border: 0; border-top: 1px solid var(--acct-border); }
+.account-password .account-feedback { margin: 0; }
+
 /* preview card */
 .account-preview { padding: 0.75rem 0.85rem 0.85rem; border-top: 1px solid var(--acct-border); }
 .account-preview .account-identity { padding-bottom: 0.6rem; border-bottom: 0; }

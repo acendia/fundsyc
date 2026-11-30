@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { AccountRecord, ApiFetch } from "../api-types";
 import "./AccountPage.css";
 
-type Props = { refreshKey: number; apiFetch: ApiFetch; onBusyChange: (busy: boolean) => void };
+type Props = { refreshKey: number; apiFetch: ApiFetch; onBusyChange: (busy: boolean) => void; onChangePassword: (current: string, next: string) => Promise<void> };
 type Draft = { displayName: string; jobTitle: string; phone: string; bio: string; showEmail: boolean; showJobTitle: boolean; showPhone: boolean; showBio: boolean };
 
 const roleLabels: Record<string, string> = { coordinator_manager: "Coordinator", partner_admin: "Partner admin", contributor: "Contributor", viewer: "Viewer" };
@@ -44,7 +44,42 @@ function Preview({ draft, email }: { draft: Draft; email: string }) {
   </div>;
 }
 
-export function AccountPage({ refreshKey, apiFetch, onBusyChange }: Props) {
+// current, new and repeated password, checked before anything is sent
+function PasswordForm({ busy, onBusy, onChangePassword }: { busy: boolean; onBusy: (busy: boolean) => void; onChangePassword: Props["onChangePassword"] }) {
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const current = String(values.get("current") ?? ""), next = String(values.get("next") ?? ""), repeat = String(values.get("repeat") ?? "");
+    setError(""); setDone("");
+    if (next.length < 8) return setError("Use at least 8 characters for the new password.");
+    if (next !== repeat) return setError("The new passwords do not match.");
+    if (next === current) return setError("Choose a password different from your current one.");
+    onBusy(true);
+    try { await onChangePassword(current, next); form.reset(); setDone("Password changed. Use the new password next time you sign in."); }
+    catch (failure) { setError(failure instanceof Error ? failure.message : "Could not change your password."); }
+    finally { onBusy(false); }
+  }
+  return <section className="account-panel account-security" aria-labelledby="account-security-heading">
+    <div className="account-panel-heading">
+      <h2 id="account-security-heading">Password</h2>
+      <p>Enter your current password to choose a new one.</p>
+    </div>
+    <form onSubmit={submit}><fieldset className="account-form account-password" disabled={busy}>
+      {error && <p className="account-feedback account-wide" role="alert">{error}</p>}
+      {done && <p className="account-feedback account-wide" role="status">{done}</p>}
+      <label>Current password <input name="current" type="password" required autoComplete="current-password" /></label>
+      <label>New password <input name="next" type="password" required minLength={8} autoComplete="new-password" aria-describedby="account-password-hint" /></label>
+      <label>Repeat new password <input name="repeat" type="password" required minLength={8} autoComplete="new-password" /></label>
+      <p id="account-password-hint" className="account-muted account-wide">At least 8 characters. Your password is sent only to the sign-in service, never stored by FundSyc.</p>
+      <div className="account-actions account-wide"><button type="submit" className="account-primary">{busy ? "Changing…" : "Change password"}</button></div>
+    </fieldset></form>
+  </section>;
+}
+
+export function AccountPage({ refreshKey, apiFetch, onBusyChange, onChangePassword }: Props) {
   const [account, setAccount] = useState<AccountRecord | null>(null);
   const [error, setError] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -163,6 +198,8 @@ export function AccountPage({ refreshKey, apiFetch, onBusyChange }: Props) {
         </div>}
       </fieldset>
     </form>}
+
+    {account && <PasswordForm busy={busy || Boolean(draft)} onBusy={setBusy} onChangePassword={onChangePassword} />}
 
     {account && <section className="account-panel account-memberships" aria-labelledby="account-memberships-heading">
       <div className="account-panel-heading">

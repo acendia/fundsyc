@@ -57,9 +57,19 @@ function Login() {
     if (!result.session) { setMessage("Account registration could not finish. Email confirmations must be disabled in Supabase."); return; }
     setRegistering(false); setMessage("");
   }
+  // passwords only ever go to supabase from the browser, never to our api
+  async function changePassword(current: string, next: string) {
+    const email = session?.user.email;
+    if (!email) throw new Error("Sign in again before changing your password.");
+    // checking the current password first stops anyone using an unattended session
+    const check = await authClient.auth.signInWithPassword({ email, password: current });
+    if (check.error) throw new Error("Your current password is not correct.");
+    const { error } = await authClient.auth.updateUser({ password: next });
+    if (error) throw new Error(error.message);
+  }
   if (!ready) return <main><p>Loading sign-in...</p></main>;
   if (registering && allowSignup) return <main><h1>Create an account</h1><form onSubmit={signUp}><p><label>Full name <input name="fullName" required /></label></p><p><label>Email <input name="email" type="email" required /></label></p><p><label>Password <input name="password" type="password" minLength={8} required /></label></p><button disabled={!authClient}>Create account</button></form><button type="button" onClick={() => { setRegistering(false); setMessage(""); }}>Back to sign in</button>{message && <p role="status">{message}</p>}</main>;
-  if (session) return <App key={session.user.id} account={{ email: session.user.email ?? "", onSignOut: () => void authClient.auth.signOut() }} />;
+  if (session) return <App key={session.user.id} account={{ email: session.user.email ?? "", onSignOut: () => void authClient.auth.signOut(), onChangePassword: changePassword }} />;
   return <main><h1>Sign in to FundSyc</h1><form onSubmit={signIn}><p><label>Email <input name="email" type="email" required /></label></p><p><label>Password <input name="password" type="password" required /></label></p><button disabled={!authClient}>Sign in</button></form>{message && <p role="alert">{message}</p>}{allowSignup && <p><button type="button" onClick={() => { setRegistering(true); setMessage(""); }}>Create an account</button></p>}</main>;
 }
 
@@ -93,8 +103,10 @@ function NavIcon({ name }: { name: string }) {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={navIcons[name]} /></svg>;
 }
 
+type AccountActions = { email: string; onSignOut: () => void; onChangePassword: (current: string, next: string) => Promise<void> };
+
 // account card in the top bar, the menu holds the sign out action
-function AccountMenu({ account, busy, onOpenAccount }: { account: { email: string; onSignOut: () => void }; busy: boolean; onOpenAccount: () => void }) {
+function AccountMenu({ account, busy, onOpenAccount }: { account: AccountActions; busy: boolean; onOpenAccount: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -120,7 +132,7 @@ function AccountMenu({ account, busy, onOpenAccount }: { account: { email: strin
 
 type Invitation = { id: string; title: string; legal_name: string; kind: string; granted_role: string };
 
-function App({ account }: { account: { email: string; onSignOut: () => void } }) {
+function App({ account }: { account: AccountActions }) {
   const [proposals, setProposals] = useState<Proposal[] | null>(null);
   const [activeProposalId, setActiveProposalId] = useState<string | null>(null);
   const [itemTarget, setTarget] = useState<(OverviewTarget & { proposalId: string }) | null>(null);
@@ -272,7 +284,7 @@ function App({ account }: { account: { email: string; onSignOut: () => void } })
         </form>
       </section>
       </Modal>}
-      {page === "account" ? <AccountPage refreshKey={revision} apiFetch={apiFetch} onBusyChange={setPageBusy} /> : activeProposal && (page === "overview"
+      {page === "account" ? <AccountPage refreshKey={revision} apiFetch={apiFetch} onBusyChange={setPageBusy} onChangePassword={account.onChangePassword} /> : activeProposal && (page === "overview"
         ? <OverviewPage key={`overview:${activeProposal.id}`} proposalId={activeProposal.id} refreshKey={revision} apiFetch={apiFetch} onAccessLost={refresh} onOpen={openItem} />
         : page === "schedule" ? <SchedulePage initialItem={target?.page === "schedule" && target.id && target.scheduleKind ? { kind: target.scheduleKind, id: target.id } : undefined} onOpenTask={id => openItem({ page: "tasks", id })} key={`schedule:${activeProposal.id}:${target?.id ?? ""}`} proposalId={activeProposal.id} refreshKey={revision} apiFetch={apiFetch} onBusyChange={setPageBusy} onAccessLost={refresh} />
         : page === "tasks" ? <TasksPage initialTaskId={target?.page === "tasks" ? target.id : undefined} key={`tasks:${activeProposal.id}:${target?.id ?? ""}`} proposalId={activeProposal.id} refreshKey={revision} apiFetch={apiFetch} onBusyChange={setPageBusy} onAccessLost={refresh} />
